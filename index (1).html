@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Concrete Strength Predictor</title>
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/ort.min.js"></script>
+</head>
+<body>
+  <h1>Concrete Strength Predictor (ONNX)</h1>
+
+  <form id="input-form">
+    <label>Cement: <input type="number" step="0.01" id="cement"></label><br>
+    <label>Blast furnace slag: <input type="number" step="0.01" id="slag"></label><br>
+    <label>Fly ash: <input type="number" step="0.01" id="flyash"></label><br>
+    <label>Water: <input type="number" step="0.01" id="water"></label><br>
+    <label>Superplasticizer: <input type="number" step="0.01" id="super"></label><br>
+    <label>Coarse aggregate: <input type="number" step="0.01" id="coarse"></label><br>
+    <label>Fine aggregate: <input type="number" step="0.01" id="fine"></label><br>
+    <label>Age (days): <input type="number" id="age"></label><br><br>
+    <button type="submit">Predict strength</button>
+  </form>
+
+  <h2 id="result"></h2>
+
+  <script>
+    const inputDim = 8; // number of features
+    let session = null;
+
+    async function init() {
+      session = await ort.InferenceSession.create('concrete_regressor.onnx');
+      console.log("ONNX model loaded");
+    }
+
+    init();
+
+    document.getElementById("input-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!session) return;
+
+      const values = [
+        parseFloat(document.getElementById("cement").value),
+        parseFloat(document.getElementById("slag").value),
+        parseFloat(document.getElementById("flyash").value),
+        parseFloat(document.getElementById("water").value),
+        parseFloat(document.getElementById("super").value),
+        parseFloat(document.getElementById("coarse").value),
+        parseFloat(document.getElementById("fine").value),
+        parseFloat(document.getElementById("age").value)
+      ];
+
+      const input = new Float32Array(values);
+      const tensor = new ort.Tensor("float32", input, [1, inputDim]);
+      const feeds = { "input": tensor };
+      const results = await session.run(feeds);
+      const output = results["output"].data[0];
+
+      document.getElementById("result").innerText =
+        "Predicted compressive strength: " + output.toFixed(2) + " MPa";
+    });
+  </script>
+</body>
+</html>
